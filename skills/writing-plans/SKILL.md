@@ -138,6 +138,81 @@ Every step must contain the actual content an engineer needs. These are **plan f
 - Steps that describe what to do without showing how (code blocks required for code steps)
 - References to types, functions, or methods not defined in any task
 
+## Snippets Are Quotes, Not Recollections
+
+The "No Placeholders" rule forces real code into every step. That same rule
+makes every snippet look authoritative to the engineer executing it — they
+transcribe it verbatim, so any detail you invented becomes real code.
+
+**Before writing a snippet that reproduces, modifies, or calls existing code,
+open the file and copy from it.** Cite `file:line` beside the snippet so the
+executor can diff your quote against the source.
+
+If you did not open the file, do not write code for it. Write prose
+describing the change instead. Prose signals "verify this"; a code block
+signals "transcribe this."
+
+Invented details cost real plans:
+
+| What was invented | What it cost |
+|---|---|
+| A dialog title recalled as `Sobre` when the source said `Sobre você` | Test asserted a string that does not exist |
+| A snippet of an existing component that silently dropped its `className` prop | Visual regression the plan never asked for |
+| `.length` on a value that was already grouped, not a row list | Preserved the exact bug the plan existed to fix |
+| "Create `foo.test.ts`" for a file that already held 14 tests | Near-overwrite of existing coverage |
+
+Two checks a snippet cannot show you, so make them explicitly:
+- **Does the file already exist?** Write "extend" or "create" from what you
+  found, never from what you assume.
+- **What encloses the code you are adding?** A control that must not descend
+  from an `<a>`, a hook that must not run in a loop, a write that must stay
+  inside an existing transaction. The enclosing context is invisible in a
+  snippet and is exactly where framework-level violations hide.
+
+## Tests You Specify Must Be Able to Fail
+
+You write the implementation snippet and its test in the same sitting, from
+the same mental model. That makes the test agree with the snippet rather
+than constrain the behavior — it passes by construction, and it passes just
+as happily against a broken implementation.
+
+**For every test you specify, name the one-line change to the implementation
+that makes it fail.** Put it in the plan, beside the test. If you cannot name
+one, the test asserts nothing — rewrite it until you can.
+
+Test-shaped text that cannot fail is worse than no test: it consumes a review
+seat and reports success.
+
+| Plan-written test | Why it could not fail |
+|---|---|
+| Assertion wrapped in `if (entry) { ... }` | Deleting the query's `WHERE` left `entry` undefined and skipped the assert |
+| Four tests over a two-colour status dot | Swapping the two colours passed all four |
+| A `vi.fn()` referenced inside a hoisted `vi.mock` | Threw `ReferenceError` — the test never ran |
+| `expect(url).toContain('/dashboard')` | An absolute URL to the wrong origin contains it too |
+
+**Glue needs per-field tests.** A function that copies N fields from one shape
+to another — a mapper, an input assembly, a props pass-through — is where
+field-level mistakes hide, because the compiler cannot see them: if two
+fields are both `string | null`, swapping them typechecks. Specify one case
+per field, or one case that fails when two same-typed fields are swapped.
+Step lists that stop at the component and never test the mapper feeding it
+lose this coverage silently.
+
+## Match Verification to Where the Truth Lives
+
+`Expected: PASS` proves the code runs. It does not prove the code is right,
+and for some claims the tier you chose cannot prove it at all.
+
+| The claim | Where the truth lives |
+|---|---|
+| Markup nests validly; the page hydrates | A real browser — its parser rewrites invalid nesting, so jsdom agrees with you and the browser does not |
+| A screen reader announces the control | The accessibility tree — a query matching an `aria-label` attribute passes even when the element cannot take an accessible name |
+| A redirect, cookie, or `Location` header is correct | An end-to-end run against a served app — unit tests see the value your code built, not the one the client receives |
+
+When a task changes rendered markup or a network boundary, name the existing
+E2E specs it could break and require they run — not only the unit suite that
+will stay green through the breakage.
+
 ## Self-Review
 
 After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself — not a subagent dispatch.
@@ -147,6 +222,10 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 **2. Placeholder scan:** Search your plan for red flags — any of the patterns from the "No Placeholders" section above. Fix them.
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
+
+**4. Snippet provenance:** For each code block that reproduces, modifies, or calls existing code, can you name the file you opened to write it? Any block you cannot trace to a file you actually read becomes prose describing the change.
+
+**5. Falsification:** For each test you specified, name the one-line change to the implementation that makes it fail. Any test you cannot break that way is decorative — rewrite it until you can.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
