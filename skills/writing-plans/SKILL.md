@@ -138,6 +138,37 @@ Every step must contain the actual content an engineer needs. These are **plan f
 - Steps that describe what to do without showing how (code blocks required for code steps)
 - References to types, functions, or methods not defined in any task
 
+## Snippets Are Quotes, Not Recollections
+
+The "No Placeholders" rule forces real code into every step. That same rule
+makes every snippet look authoritative to the engineer executing it — they
+transcribe it verbatim, so any detail you invented becomes real code.
+
+**Before writing a snippet that reproduces, modifies, or calls existing code,
+open the file and copy from it.** Cite `file:line` beside the snippet so the
+executor can diff your quote against the source.
+
+If you did not open the file, do not write code for it. Write prose
+describing the change instead. Prose signals "verify this"; a code block
+signals "transcribe this."
+
+Invented details cost real plans:
+
+| What was invented | What it cost |
+|---|---|
+| A dialog title recalled as `Sobre` when the source said `Sobre você` | Test asserted a string that does not exist |
+| A snippet of an existing component that silently dropped its `className` prop | Visual regression the plan never asked for |
+| `.length` on a value that was already grouped, not a row list | Preserved the exact bug the plan existed to fix |
+| "Create `foo.test.ts`" for a file that already held 14 tests | Near-overwrite of existing coverage |
+
+Two checks a snippet cannot show you, so make them explicitly:
+- **Does the file already exist?** Write "extend" or "create" from what you
+  found, never from what you assume.
+- **What encloses the code you are adding?** A control that must not descend
+  from an `<a>`, a hook that must not run in a loop, a write that must stay
+  inside an existing transaction. The enclosing context is invisible in a
+  snippet and is exactly where framework-level violations hide.
+
 ## Self-Review
 
 After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself — not a subagent dispatch.
@@ -147,6 +178,8 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 **2. Placeholder scan:** Search your plan for red flags — any of the patterns from the "No Placeholders" section above. Fix them.
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
+
+**4. Snippet provenance:** For each code block that reproduces, modifies, or calls existing code, can you name the file you opened to write it? Any block you cannot trace to a file you actually read becomes prose describing the change.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
